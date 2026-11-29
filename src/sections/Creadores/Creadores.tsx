@@ -5,6 +5,7 @@ import { capitulo, rotulo } from '@/data/sitio'
 import { creadores, creadoresVitrina } from '@/data/creadores'
 import { cx } from '@/utils/cx'
 import { tieneArchivo } from '@/utils/media'
+import { vacio } from '@/utils/texto'
 import { useInView } from '@/hooks/useInView'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import SectionHeader from '@/components/ui/SectionHeader'
@@ -21,9 +22,10 @@ const CADA_MS = 5000
 /** Aún sin nombre: "[Nombre del creador]" */
 const pendiente = (c: Creador) => c.nombre.startsWith('[')
 
-/** El resumen corto de una persona; si no tiene, la primera oración de su descripción */
+/** El resumen corto de una persona; si no tiene, la primera oración de su descripción (o nada, si aún no hay) */
 function resumenDe(c: Creador) {
   if (c.resumen) return c.resumen
+  if (vacio(c.descripcion)) return ''
   const primera = c.descripcion.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? c.descripcion
   return primera.length > 160 ? `${primera.slice(0, 157).trimEnd()}…` : primera
 }
@@ -55,6 +57,9 @@ export default function Creadores() {
   const total = personas.length
   const ir = (n: number) => setActivo(((n % total) + total) % total)
   const persona = personas[activo]
+  // "Fundador · 1969" (lo que aún es un pendiente, como "[Rol en el desfile]", no sale)
+  const chip = [persona.rol, persona.periodo].filter((t) => !vacio(t)).join(' · ')
+  const resumen = resumenDe(persona)
 
   // Pasa sola a la siguiente, mientras se ve y nadie la está tocando
   useEffect(() => {
@@ -141,12 +146,10 @@ export default function Creadores() {
 
           {/* El panel de vidrio con quién es */}
           <article className={styles.panel} aria-live="polite">
-            <span className={styles.chip}>
-              {persona.rol} · {persona.periodo}
-            </span>
+            {chip && <span className={styles.chip}>{chip}</span>}
             <h3 className={styles.panelNombre}>{pendiente(persona) ? 'Por confirmar' : persona.nombre}</h3>
             {/* En el inicio, algo corto: lo completo está en su ficha */}
-            <p className={styles.texto}>{resumenDe(persona)}</p>
+            {resumen && <p className={styles.texto}>{resumen}</p>}
             <div className={styles.pie}>
               <Link to={`/creadores/${persona.id}`} className={styles.verFicha}>
                 Ver su ficha →

@@ -1,6 +1,8 @@
+import { Fragment } from 'react'
 import { useParams } from 'react-router'
 import { objetos } from '@/data/objetos'
 import { esPendiente } from '@/utils/media'
+import { conDato, vacio } from '@/utils/texto'
 import { cx } from '@/utils/cx'
 import { tituloPagina } from '@/utils/titulo'
 import Media from '@/components/media/Media'
@@ -10,7 +12,10 @@ import PrevNext from '@/components/ui/PrevNext'
 import NoEncontrado from '@/pages/NoEncontrado/NoEncontrado'
 import f from '@/pages/ficha.module.css'
 
-/** Ficha museográfica de un objeto. Si tiene modelo 3D, este ocupa el escenario principal. */
+/**
+ * Ficha museográfica de un objeto. Si tiene modelo 3D, este ocupa el escenario principal.
+ * Lo que aún no tiene dato (época, procedencia, materiales, historia… entre corchetes) no se muestra.
+ */
 export default function ObjetoDetalle() {
   const { id } = useParams()
   const i = objetos.findIndex((o) => o.id === id)
@@ -20,13 +25,27 @@ export default function ObjetoDetalle() {
   const anterior = objetos[i - 1]
   const siguiente = objetos[i + 1]
   const tieneModelo = !esPendiente(objeto.modelo3d)
+  const numero = `Nº ${String(objeto.numero).padStart(2, '0')}`
+
+  // Solo se muestra lo que ya tiene dato: lo que sigue pendiente ("[Año o época]"…) no sale
+  const materiales = conDato(objeto.materiales)
+  const datos = [
+    { nombre: 'Época', valor: vacio(objeto.epoca) ? '' : objeto.epoca },
+    { nombre: 'Procedencia', valor: vacio(objeto.procedencia) ? '' : objeto.procedencia },
+    { nombre: 'Materiales', valor: materiales.join(', ') },
+  ].filter((d) => d.valor)
+  const bloques = [
+    { titulo: 'Descripción', texto: objeto.descripcion },
+    { titulo: 'Historia', texto: objeto.historia },
+    { titulo: 'Significado cultural', texto: objeto.significado },
+  ].filter((b) => !vacio(b.texto))
 
   return (
     <div className="tema-papel">
       <title>{tituloPagina(objeto.nombre)}</title>
       <CabeceraPagina
         volver={{ to: { pathname: '/', hash: '#objetos' }, texto: 'Objetos' }}
-        kicker={`Nº ${String(objeto.numero).padStart(2, '0')} · ${objeto.epoca}`}
+        kicker={vacio(objeto.epoca) ? numero : `${numero} · ${objeto.epoca}`}
         titulo={objeto.nombre}
       />
 
@@ -46,23 +65,22 @@ export default function ObjetoDetalle() {
           </div>
 
           <div className={f.columna}>
-            <dl className={f.datos}>
-              <dt>Época</dt><dd>{objeto.epoca}</dd>
-              <dt>Procedencia</dt><dd>{objeto.procedencia}</dd>
-              <dt>Materiales</dt><dd>{objeto.materiales.join(', ')}</dd>
-            </dl>
-            <section className={f.bloque}>
-              <h2>Descripción</h2>
-              <p>{objeto.descripcion}</p>
-            </section>
-            <section className={f.bloque}>
-              <h2>Historia</h2>
-              <p>{objeto.historia}</p>
-            </section>
-            <section className={f.bloque}>
-              <h2>Significado cultural</h2>
-              <p>{objeto.significado}</p>
-            </section>
+            {datos.length > 0 && (
+              <dl className={f.datos}>
+                {datos.map((d) => (
+                  <Fragment key={d.nombre}>
+                    <dt>{d.nombre}</dt>
+                    <dd>{d.valor}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            )}
+            {bloques.map((b) => (
+              <section key={b.titulo} className={f.bloque}>
+                <h2>{b.titulo}</h2>
+                <p>{b.texto}</p>
+              </section>
+            ))}
           </div>
         </div>
 

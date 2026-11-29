@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { Objeto } from '@/types/contenido'
 import { cx } from '@/utils/cx'
 import { tieneArchivo } from '@/utils/media'
+import { vacio } from '@/utils/texto'
 import Media from '@/components/media/Media'
 import ModelViewer from '@/components/media/ModelViewer'
 import styles from './TarjetaObjeto.module.css'
@@ -37,7 +38,8 @@ export default function TarjetaObjeto({ objeto }: Props) {
       {conModelo && <span className={styles.chip}>3D</span>}
       <span className={styles.ficha}>
         <span className="mono suave">
-          Nº {String(objeto.numero).padStart(2, '0')} · {objeto.epoca}
+          Nº {String(objeto.numero).padStart(2, '0')}
+          {!vacio(objeto.epoca) && ` · ${objeto.epoca}`}
         </span>
         <b>{objeto.nombre}</b>
       </span>
