@@ -88,6 +88,12 @@ function adelantar(piezas: Objeto[]): void {
   }
 }
 
+/**
+ * Ya se volteó una pieza alguna vez en esta visita: desde ahí el botón de voltear deja de llamar la atención
+ * (vive fuera del componente para que no vuelva a "latir" al regresar al inicio)
+ */
+let yaSeVolteo = false
+
 interface Giro {
   /** 1: hacia adelante · -1: hacia atrás */
   hacia: 1 | -1
@@ -104,7 +110,8 @@ interface Props {
 /**
  * LA COLECCIÓN COMO UN LIBRO (un catálogo moderno, con el estilo del sitio): tapa lisa en el verde de la bandera
  * con el escudo en blanco, hojas blancas de esquinas suaves y una pieza por página: su modelo 3D girando (que también se puede girar arrastrando y
- * acercar pellizcando o con Ctrl + rueda), su número, su nombre y un texto breve de lo que es.
+ * acercar pellizcando o con Ctrl + rueda), su número y su nombre. Con el botón de voltear (arriba a la derecha de
+ * la lámina, que late hasta que se usa por primera vez) la lámina gira y al respaldo está el texto breve de lo que es.
  * Al llegar a la sección, el libro está cerrado y ladeado; se endereza, se cuadra en el centro y la tapa se abre.
  * Después, la esquina de la hoja se levanta para invitar a seguir. Las hojas pasan de verdad, girando sobre el
  * lomo: con las flechas, tocando la esquina, deslizando el dedo (fuera del modelo) o con ← → del teclado.
@@ -125,6 +132,22 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
   const [escena, enVista] = useInView<HTMLDivElement>({ threshold: 0.35, rootMargin: '0px' })
   const hojas = useRef<HTMLDivElement>(null)
   const toque = useRef<{ x: number; y: number; arrastro: boolean } | null>(null)
+  /** Las piezas que están volteadas (mostrando su texto). Al pasar la hoja vuelven todas al frente */
+  const [volteadas, setVolteadas] = useState<ReadonlySet<string>>(() => new Set())
+  const [invitar, setInvitar] = useState(!yaSeVolteo)
+
+  const voltear = (id: string) => {
+    setVolteadas((antes) => {
+      const ahora = new Set(antes)
+      if (ahora.has(id)) ahora.delete(id)
+      else ahora.add(id)
+      return ahora
+    })
+    if (!yaSeVolteo) {
+      yaSeVolteo = true
+      setInvitar(false)
+    }
+  }
 
   // Al llegar: se cuadra en el centro y se abre la tapa (la primera vez)
   useEffect(() => {
@@ -171,6 +194,7 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
     if (destino >= total) return
     if (reducirMovimiento) {
       setVista(destino)
+      setVolteadas(new Set())
       return
     }
     // Solo la página que gira necesita su foto del momento (en el computador, la de ese lado)
@@ -186,6 +210,7 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
     const t = window.setTimeout(() => {
       setVista(giro.desde + giro.hacia)
       setGiro(null)
+      setVolteadas(new Set())
     }, GIRO_MS)
     return () => clearTimeout(t)
   }, [giro])
@@ -259,7 +284,7 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
   // la de la derecha al volver); la que se destapa se enciende cuando la hoja terminó de pasar
   const quieta = doble && giro ? (giro.hacia === 1 ? izq(giro.desde) : der(giro.desde)) : null
   const hayMas = vista < total - 1
-  const comun = { titulo, total: objetos.length }
+  const comun = { titulo, total: objetos.length, volteadas, voltear, invitar }
 
   // Los modelos de las páginas vecinas (la que viene y la anterior) se descargan antes de que hagan falta
   const vecinas = doble ? [izq(vista + 1), der(vista + 1), izq(vista - 1), der(vista - 1)] : [pagina(vista + 1), pagina(vista - 1)]
@@ -405,9 +430,14 @@ interface PaginaProps {
   total: number
   /** true: con los modelos 3D vivos · false: mientras gira una hoja (fotos del momento o solo el papel) */
   vivo?: boolean
+  /** Las piezas volteadas (mostrando su texto) */
+  volteadas: ReadonlySet<string>
+  voltear: (id: string) => void
+  /** El botón de voltear late para llamar la atención (hasta que se use la primera vez) */
+  invitar: boolean
 }
 
-function PaginaLibro({ pagina, lado, titulo, total, vivo = false }: PaginaProps) {
+function PaginaLibro({ pagina, lado, titulo, total, vivo = false, volteadas, voltear, invitar }: PaginaProps) {
   if (pagina.tipo === 'guarda' || pagina.tipo === 'contraguarda') {
     return (
       <div className={cx(styles.papel, styles[lado], styles.papelGuarda)}>{pagina.tipo === 'guarda' && <Guarda />}</div>
@@ -439,7 +469,14 @@ function PaginaLibro({ pagina, lado, titulo, total, vivo = false }: PaginaProps)
           </span>
           <div className={styles.figuras}>
             {pagina.piezas.map((o) => (
-              <Figura key={o.id} objeto={o} vivo={vivo} />
+              <Figura
+                key={o.id}
+                objeto={o}
+                vivo={vivo}
+                volteada={volteadas.has(o.id)}
+                voltear={voltear}
+                invitar={invitar}
+              />
             ))}
           </div>
           <span className={cx('mono', styles.folio)}>{pagina.folio}</span>
@@ -457,47 +494,98 @@ function PaginaLibro({ pagina, lado, titulo, total, vivo = false }: PaginaProps)
   )
 }
 
+/** El ícono de voltear: una tarjeta de frente con una flecha que le da la vuelta */
+function IconoVoltear() {
+  return (
+    <svg viewBox="0 0 24 24" className={styles.voltearIcono} aria-hidden="true">
+      <rect x="8.5" y="5" width="7" height="14" rx="1.6" />
+      <path d="M5.4 8.6C3.3 9.4 2 10.6 2 12c0 2.5 4.5 4.5 10 4.5s10-2 10-4.5c0-1.4-1.3-2.6-3.4-3.4" />
+      <path d="m15.6 14.4 2.6 2.1-2.6 2.1" />
+    </svg>
+  )
+}
+
+interface FiguraProps {
+  objeto: Objeto
+  vivo: boolean
+  /** Volteada: la lámina muestra su respaldo, con el texto breve de lo que es */
+  volteada: boolean
+  voltear: (id: string) => void
+  invitar: boolean
+}
+
 /**
- * Una pieza en su página: el modelo 3D girando sobre una lámina (se puede girar y acercar ahí mismo), y debajo
- * su número, su nombre, un texto breve de lo que es y el enlace a su ficha.
- * Sin `vivo` (mientras pasa una hoja) se ve su foto del momento en vez del modelo, y el texto igual.
+ * Una pieza en su página: una lámina que se voltea. Al frente, el modelo 3D girando (se puede girar y acercar
+ * ahí mismo); al respaldo, el texto breve de lo que es. Arriba a la derecha, el botón de voltear. Debajo de la
+ * lámina, su número, su nombre y el enlace a su ficha.
+ * Sin `vivo` (mientras pasa una hoja) se ve su foto del momento en vez del modelo, y el botón no se puede tocar.
  */
-function Figura({ objeto, vivo }: { objeto: Objeto; vivo: boolean }) {
+function Figura({ objeto, vivo, volteada, voltear, invitar }: FiguraProps) {
   const modelo = objeto.modelo3d
   const conModelo = tieneArchivo(modelo)
   const foto = instantaneas.get(objeto.id)
   const ficha = `/objetos/${objeto.id}`
+  const textoBoton = volteada ? 'Ver la pieza' : '¿Qué es?'
+  const claseBoton = cx(styles.voltear, invitar && !volteada && styles.voltearInvita)
 
   return (
     <div className={styles.figura} data-pieza={objeto.id}>
-      <span className={styles.lamina}>
-        {/* La foto del momento queda debajo: mientras el modelo carga (o gira la hoja) no se ve un hueco */}
-        {foto && <img src={foto} alt="" className={cx(styles.modelo, styles.instantanea)} />}
-        {conModelo && vivo && (
-          <ModelViewer
-            src={objeto.modeloTarjeta ?? modelo.src}
-            poster={modelo.poster}
-            alt={modelo.alt}
-            ratio="auto"
-            aviso={false}
-            girarYa
-            sombra={false}
-            className={cx(styles.modelo, styles.vivo)}
-          />
-        )}
-        {!conModelo && <Media media={objeto.imagenes[0]} ratio="auto" className={styles.foto} />}
-        {conModelo && (
-          <span className={styles.ayuda} aria-hidden="true">
-            <span className={styles.ayudaMouse}>↻ Arrastra para girarlo · Ctrl + rueda para acercar</span>
-            <span className={styles.ayudaDedo}>↻ Desliza sobre él para girarlo · pellizca para acercar</span>
+      <div className={cx(styles.tarjeta, volteada && styles.volteada)}>
+        <div className={styles.giratoria}>
+          <span className={cx(styles.lamina, styles.frente)} inert={volteada}>
+            {/* La foto del momento queda debajo: mientras el modelo carga (o gira la hoja) no se ve un hueco */}
+            {foto && <img src={foto} alt="" className={cx(styles.modelo, styles.instantanea)} />}
+            {conModelo && vivo && (
+              <ModelViewer
+                src={objeto.modeloTarjeta ?? modelo.src}
+                poster={modelo.poster}
+                alt={modelo.alt}
+                ratio="auto"
+                aviso={false}
+                girarYa
+                sombra={false}
+                className={cx(styles.modelo, styles.vivo)}
+              />
+            )}
+            {!conModelo && <Media media={objeto.imagenes[0]} ratio="auto" className={styles.foto} />}
+            {conModelo && (
+              <span className={styles.ayuda} aria-hidden="true">
+                <span className={styles.ayudaMouse}>Arrastra para girarlo · Ctrl + rueda para acercar</span>
+                <span className={styles.ayudaDedo}>Desliza sobre él para girarlo · pellizca para acercar</span>
+              </span>
+            )}
+          </span>
+
+          {/* El respaldo: lo que es, en pocas líneas */}
+          <div className={cx(styles.lamina, styles.dorso)} inert={!volteada} aria-hidden={!volteada}>
+            <span className={cx('mono', styles.dorsoRotulo)}>¿Qué es?</span>
+            <p className={styles.dorsoTexto}>{objeto.descripcion}</p>
+            <span className={styles.adorno} aria-hidden="true" />
+          </div>
+        </div>
+
+        {vivo ? (
+          <button
+            type="button"
+            className={claseBoton}
+            onClick={() => voltear(objeto.id)}
+            aria-pressed={volteada}
+            aria-label={volteada ? `Volver a ver ${objeto.nombre}` : `Voltear: qué es ${objeto.nombre}`}
+          >
+            <IconoVoltear />
+            <span>{textoBoton}</span>
+          </button>
+        ) : (
+          <span className={claseBoton} aria-hidden="true">
+            <IconoVoltear />
+            <span>{textoBoton}</span>
           </span>
         )}
-      </span>
+      </div>
       <span className={styles.pie}>
         <span className={cx('mono', styles.numero)}>Nº {String(objeto.numero).padStart(2, '0')}</span>
         <span className={styles.nombre}>{objeto.nombre}</span>
       </span>
-      <p className={styles.descripcion}>{objeto.descripcion}</p>
       {vivo ? (
         <Link to={ficha} className={styles.verFicha}>
           Ver su ficha →

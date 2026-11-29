@@ -309,8 +309,13 @@ El comando está en `scripts/preparar-modelo.mjs` (usa [glTF-Transform](https://
 En la página de inicio las piezas salen en un **libro**, como el catálogo de un museo, con el estilo moderno del
 sitio: tapa **lisa en el verde de la bandera** con un brillo suave, el **escudo de Gualmatán en blanco**, el título
 con la letra de la página y una pastillita con la bandera; hojas **blancas** de esquinas suaves y **una pieza por
-página**, sobre un fondo gris claro (como los objetos de AR Museum Guide): su modelo 3D girando, su número (Nº 01), su nombre, un **texto
-breve** de lo que es (el campo `descripcion` de `src/data/objetos.textos.ts`) y el enlace "Ver su ficha →".
+página**, sobre un fondo gris claro (como los objetos de AR Museum Guide): su modelo 3D girando, su número (Nº 01), su
+nombre y el enlace "Ver su ficha →".
+- **Voltear la pieza:** arriba a la derecha de la lámina está el botón **"¿Qué es?"** (una tarjeta con una flecha que
+  le da la vuelta). La lámina gira y **al respaldo** sale el **texto breve** de lo que es: el campo `descripcion` de
+  `src/data/objetos.textos.ts` (dos o tres oraciones; si es más largo, se desliza dentro de la lámina). El botón
+  cambia a "Ver la pieza" para volver. Hasta que alguien voltea una pieza por primera vez, el botón **late** y su
+  ícono hace como que voltea, para invitar a tocarlo. Al pasar la hoja, todas las piezas vuelven al frente.
 - **La pieza se puede girar y acercar ahí mismo:** arrastrándola con el mouse o deslizando el dedo sobre ella, y
   acercándola con Ctrl + rueda o pellizcando. Sigue dando vueltas sola y, si alguien la mueve, espera 2.5 s y sigue.
   Deslizar el dedo **fuera** de la pieza pasa la página.
