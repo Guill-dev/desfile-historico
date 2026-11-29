@@ -169,16 +169,93 @@
     opacity calc(var(--abre) * 0.5) ease;
 }
 
-/* Cerrado y de frente: al pasar el mouse la tapa se levanta un poquito (se puede abrir tocándola) */
+/*
+ * Cerrado y de frente, el libro se queda en la tapa e invita a abrirlo: cuando termina de cuadrarse, la tapa se
+ * levanta dos veces bien marcado (como si alguien la fuera a abrir y la soltara) y después, cada tanto, se asoma
+ * un poquito. Al pasar el mouse se queda levantada un poco; tocándola se abre.
+ * La invitación mueve `rotate` y no `transform`: así no se cruza con la apertura (que es una transición de
+ * `transform`). Si las dos usaran `transform`, al quitar la animación el navegador no hace la transición y la
+ * tapa se abre de golpe (pasaba en el celular, donde no hay mouse encima que la detenga antes).
+ */
 .cuadrado .tapa {
   cursor: pointer;
+  animation:
+    asoma-fuerte 1.3s ease-in-out var(--cuadra) 2,
+    asoma 4.5s ease-in-out calc(var(--cuadra) + 2.6s) infinite;
+}
+
+@keyframes asoma-fuerte {
+  0%,
+  100% {
+    rotate: y 0deg;
+  }
+
+  40% {
+    rotate: y -24deg;
+  }
+
+  70% {
+    rotate: y -3deg;
+  }
+
+  82% {
+    rotate: y -7deg;
+  }
+}
+
+@keyframes asoma {
+  0%,
+  72%,
+  100% {
+    rotate: y 0deg;
+  }
+
+  82% {
+    rotate: y -15deg;
+  }
+
+  91% {
+    rotate: y -2deg;
+  }
+
+  95% {
+    rotate: y -5deg;
+  }
 }
 
 @media (hover: hover) {
   .cuadrado .tapa:hover {
-    transform: rotateY(-9deg) translateZ(1px);
+    transform: rotateY(-12deg) translateZ(1px);
     transition-duration: 0.5s;
+    animation: none;
   }
+}
+
+/* "Toca para abrirlo →": una pastilla de vidrio abajo en la tapa, que aparece cuando el libro ya está de frente */
+.tapaPista {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  padding: 7px 14px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--oro);
+  font-family: var(--f-display);
+  font-size: clamp(0.75rem, 3.4cqi, 0.9375rem);
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 8px;
+  transition:
+    opacity 0.6s ease,
+    translate 0.6s var(--ease-salida);
+}
+
+.cuadrado .tapaPista {
+  opacity: 1;
+  translate: -50% 0;
+  transition-delay: var(--cuadra);
 }
 
 .tapaFrente,
@@ -778,7 +855,8 @@
 
 /*
  * El botón de voltear: una pastilla blanca arriba a la derecha de la lámina, con el ícono de la tarjeta que da
- * la vuelta. Hasta que se usa la primera vez, late con un aro que se abre y el ícono se mece, para invitar a tocarlo
+ * la vuelta. Siempre late con un aro que se abre y el ícono hace como que voltea, para invitar a tocarlo
+ * (también después de usarlo, y con la pieza volteada); se queda quieto solo con el mouse encima
  */
 .voltear {
   position: absolute;
@@ -1121,6 +1199,7 @@ a.verFicha:hover {
 
   .esquina,
   .pistaFlecha,
+  .cuadrado .tapa,
   .voltearInvita,
   .voltearInvita .voltearIcono {
     animation: none;

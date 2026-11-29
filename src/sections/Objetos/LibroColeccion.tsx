@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Objeto } from '@/types/contenido'
 import { cx } from '@/utils/cx'
 import { tieneArchivo } from '@/utils/media'
+import { vacio } from '@/utils/texto'
 import { useInView } from '@/hooks/useInView'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import ModelViewer from '@/components/media/ModelViewer'
@@ -15,9 +16,9 @@ import styles from './LibroColeccion.module.css'
 const POR_PAGINA = 1
 /** Lo que tarda una hoja en pasar (milisegundos) */
 const GIRO_MS = 950
-/** Al llegar: lo que tarda el libro cerrado en enderezarse y cuadrarse en el centro… */
+/** Al llegar: lo que tarda el libro cerrado en enderezarse y cuadrarse en el centro (ahí se queda, en la tapa) */
 const CUADRA_MS = 1300
-/** …y lo que tarda la tapa en abrirse */
+/** Lo que tarda la tapa en abrirse (cuando alguien la abre) */
 const ABRE_MS = 1600
 
 type Pagina =
@@ -31,8 +32,9 @@ type Pagina =
 type Lado = 'izq' | 'der' | 'sola'
 
 /**
- * cerrado (ladeado, antes de llegar) → cuadrado (cerrado, de frente y en el centro) → abriendo (la tapa gira) →
- * abierto. Desde la primera hoja, "atrás" lo cierra (cerrando → cuadrado) para volver a ver la tapa.
+ * cerrado (ladeado, antes de llegar) → cuadrado (cerrado, de frente y en el centro: ahí se queda, con la tapa
+ * invitando a abrirlo) → abriendo (la tapa gira, cuando alguien la abre) → abierto. Desde la primera hoja,
+ * "atrás" lo cierra (cerrando → cuadrado) para volver a ver la tapa.
  */
 type Fase = 'cerrado' | 'cuadrado' | 'abriendo' | 'abierto' | 'cerrando'
 
@@ -88,12 +90,6 @@ function adelantar(piezas: Objeto[]): void {
   }
 }
 
-/**
- * Ya se volteó una pieza alguna vez en esta visita: desde ahí el botón de voltear deja de llamar la atención
- * (vive fuera del componente para que no vuelva a "latir" al regresar al inicio)
- */
-let yaSeVolteo = false
-
 interface Giro {
   /** 1: hacia adelante · -1: hacia atrás */
   hacia: 1 | -1
@@ -111,9 +107,10 @@ interface Props {
  * LA COLECCIÓN COMO UN LIBRO (un catálogo moderno, con el estilo del sitio): tapa lisa en el verde de la bandera
  * con el escudo en blanco, hojas blancas de esquinas suaves y una pieza por página: su modelo 3D girando (que también se puede girar arrastrando y
  * acercar pellizcando o con Ctrl + rueda), su número y su nombre. Con el botón de voltear (arriba a la derecha de
- * la lámina, que late hasta que se usa por primera vez) la lámina gira y al respaldo está el texto breve de lo que es.
- * Al llegar a la sección, el libro está cerrado y ladeado; se endereza, se cuadra en el centro y la tapa se abre.
- * Después, la esquina de la hoja se levanta para invitar a seguir. Las hojas pasan de verdad, girando sobre el
+ * la lámina, que siempre late para invitar a tocarlo) la lámina gira y al respaldo está el texto breve de lo que es.
+ * Al llegar a la sección, el libro está cerrado y ladeado; se endereza, se cuadra en el centro y se queda en la
+ * tapa, que se levanta un poco cada tanto (y dice "Toca para abrirlo") para invitar a abrirlo: con la flecha →,
+ * tocándola o con el teclado. Ya abierto, la esquina de la hoja se levanta para invitar a seguir. Las hojas pasan de verdad, girando sobre el
  * lomo: con las flechas, tocando la esquina, deslizando el dedo (fuera del modelo) o con ← → del teclado.
  *
  * Para que pasar la hoja sea fluido: mientras gira, la hoja y la página que se destapa muestran fotos del
@@ -126,15 +123,14 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
   const total = doble ? Math.ceil(paginas.length / 2) : paginas.length
   const [vista, setVista] = useState(0)
   const [giro, setGiro] = useState<Giro | null>(null)
-  const [fase, setFase] = useState<Fase>(reducirMovimiento ? 'abierto' : 'cerrado')
-  /** Ya se abrió una vez: desde ahí se ven las flechas y la tapa cuenta como una página más */
+  const [fase, setFase] = useState<Fase>(reducirMovimiento ? 'cuadrado' : 'cerrado')
+  /** Ya llegó a la tapa (de frente y en el centro): desde ahí se ven las flechas y la tapa cuenta como una página */
   const [listo, setListo] = useState(reducirMovimiento)
   const [escena, enVista] = useInView<HTMLDivElement>({ threshold: 0.35, rootMargin: '0px' })
   const hojas = useRef<HTMLDivElement>(null)
   const toque = useRef<{ x: number; y: number; arrastro: boolean } | null>(null)
   /** Las piezas que están volteadas (mostrando su texto). Al pasar la hoja vuelven todas al frente */
   const [volteadas, setVolteadas] = useState<ReadonlySet<string>>(() => new Set())
-  const [invitar, setInvitar] = useState(!yaSeVolteo)
 
   const voltear = (id: string) => {
     setVolteadas((antes) => {
@@ -143,18 +139,14 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
       else ahora.add(id)
       return ahora
     })
-    if (!yaSeVolteo) {
-      yaSeVolteo = true
-      setInvitar(false)
-    }
   }
 
-  // Al llegar: se cuadra en el centro y se abre la tapa (la primera vez)
+  // Al llegar: se endereza y se cuadra en el centro, y ahí se queda, en la tapa (no se abre solo)
   useEffect(() => {
     if (!enVista) return
     const relojes = [
       window.setTimeout(() => setFase((f) => (f === 'cerrado' ? 'cuadrado' : f)), 80),
-      window.setTimeout(() => setFase((f) => (f === 'cuadrado' ? 'abriendo' : f)), 80 + CUADRA_MS),
+      window.setTimeout(() => setListo(true), 80 + CUADRA_MS),
     ]
     return () => relojes.forEach(clearTimeout)
   }, [enVista])
@@ -284,7 +276,7 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
   // la de la derecha al volver); la que se destapa se enciende cuando la hoja terminó de pasar
   const quieta = doble && giro ? (giro.hacia === 1 ? izq(giro.desde) : der(giro.desde)) : null
   const hayMas = vista < total - 1
-  const comun = { titulo, total: objetos.length, volteadas, voltear, invitar }
+  const comun = { titulo, total: objetos.length, volteadas, voltear }
 
   // Los modelos de las páginas vecinas (la que viene y la anterior) se descargan antes de que hagan falta
   const vecinas = doble ? [izq(vista + 1), der(vista + 1), izq(vista - 1), der(vista - 1)] : [pagina(vista + 1), pagina(vista - 1)]
@@ -373,6 +365,10 @@ export default function LibroColeccion({ objetos, doble, titulo }: Props) {
                 <span className={styles.tapaFilete} />
                 <span className={styles.tapaSubtitulo}>Desfile Histórico de Gualmatán</span>
                 <span className={styles.tapaAdorno} />
+                {/* La invitación a abrirlo (aparece cuando el libro ya está de frente) */}
+                <span className={styles.tapaPista}>
+                  Toca para abrirlo <span className={styles.pistaFlecha}>→</span>
+                </span>
               </div>
               <div className={styles.tapaDentro}>
                 <Guarda />
@@ -433,11 +429,9 @@ interface PaginaProps {
   /** Las piezas volteadas (mostrando su texto) */
   volteadas: ReadonlySet<string>
   voltear: (id: string) => void
-  /** El botón de voltear late para llamar la atención (hasta que se use la primera vez) */
-  invitar: boolean
 }
 
-function PaginaLibro({ pagina, lado, titulo, total, vivo = false, volteadas, voltear, invitar }: PaginaProps) {
+function PaginaLibro({ pagina, lado, titulo, total, vivo = false, volteadas, voltear }: PaginaProps) {
   if (pagina.tipo === 'guarda' || pagina.tipo === 'contraguarda') {
     return (
       <div className={cx(styles.papel, styles[lado], styles.papelGuarda)}>{pagina.tipo === 'guarda' && <Guarda />}</div>
@@ -475,7 +469,6 @@ function PaginaLibro({ pagina, lado, titulo, total, vivo = false, volteadas, vol
                 vivo={vivo}
                 volteada={volteadas.has(o.id)}
                 voltear={voltear}
-                invitar={invitar}
               />
             ))}
           </div>
@@ -511,7 +504,6 @@ interface FiguraProps {
   /** Volteada: la lámina muestra su respaldo, con el texto breve de lo que es */
   volteada: boolean
   voltear: (id: string) => void
-  invitar: boolean
 }
 
 /**
@@ -520,13 +512,16 @@ interface FiguraProps {
  * lámina, su número, su nombre y el enlace a su ficha.
  * Sin `vivo` (mientras pasa una hoja) se ve su foto del momento en vez del modelo, y el botón no se puede tocar.
  */
-function Figura({ objeto, vivo, volteada, voltear, invitar }: FiguraProps) {
+function Figura({ objeto, vivo, volteada, voltear }: FiguraProps) {
   const modelo = objeto.modelo3d
   const conModelo = tieneArchivo(modelo)
   const foto = instantaneas.get(objeto.id)
   const ficha = `/objetos/${objeto.id}`
+  // Sin descripción todavía, no hay nada que mostrar al respaldo: no se puede voltear
+  const conTexto = !vacio(objeto.descripcion)
   const textoBoton = volteada ? 'Ver la pieza' : '¿Qué es?'
-  const claseBoton = cx(styles.voltear, invitar && !volteada && styles.voltearInvita)
+  // Siempre late para invitar a voltear (también después de usarlo)
+  const claseBoton = cx(styles.voltear, styles.voltearInvita)
 
   return (
     <div className={styles.figura} data-pieza={objeto.id}>
@@ -564,7 +559,7 @@ function Figura({ objeto, vivo, volteada, voltear, invitar }: FiguraProps) {
           </div>
         </div>
 
-        {vivo ? (
+        {!conTexto ? null : vivo ? (
           <button
             type="button"
             className={claseBoton}

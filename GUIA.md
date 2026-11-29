@@ -162,6 +162,10 @@ Las fichas se crean **solas** a partir de los datos: si agregas un objeto en `ob
 ### Textos
 Abre el archivo de `src/data/` que corresponda y cambia lo que está **entre comillas**.
 Todo lo que está entre corchetes `[ ]` es un texto pendiente que hay que reemplazar.
+En las **fichas** de los objetos y de los creadores, lo que todavía es un pendiente (todo el dato entre corchetes,
+como `[Año o época]` o `[Descripción pendiente]`) **no se muestra**: esa fila o ese bloque simplemente no sale
+hasta que tenga su dato (`vacio()` en `src/utils/texto.ts`). Tampoco se puede voltear en el libro una pieza que
+aún no tiene descripción.
 
 ```js
 // ANTES
@@ -318,15 +322,20 @@ nombre y el enlace "Ver su ficha →".
 - **Voltear la pieza:** arriba a la derecha de la lámina está el botón **"¿Qué es?"** (una tarjeta con una flecha que
   le da la vuelta). La lámina gira y **al respaldo** sale el **texto breve** de lo que es: el campo `descripcion` de
   `src/data/objetos.textos.ts` (dos o tres oraciones; si es más largo, se desliza dentro de la lámina). El botón
-  cambia a "Ver la pieza" para volver. Hasta que alguien voltea una pieza por primera vez, el botón **late** y su
-  ícono hace como que voltea, para invitar a tocarlo. Al pasar la hoja, todas las piezas vuelven al frente.
+  cambia a "Ver la pieza" para volver. El botón **siempre late** y su ícono hace como que voltea, para invitar a
+  tocarlo (también después de usarlo; se queda quieto solo con el mouse encima). Al pasar la hoja, todas las
+  piezas vuelven al frente.
 - **La pieza se puede girar y acercar ahí mismo:** arrastrándola con el mouse o deslizando el dedo sobre ella, y
   acercándola con Ctrl + rueda o pellizcando. Sigue dando vueltas sola y, si alguien la mueve, espera 2.5 s y sigue.
   Deslizar el dedo **fuera** de la pieza pasa la página.
 - **Al llegar a la sección:** el libro está **cerrado y ladeado** (se ven la tapa, el lomo y el canto de las hojas),
-  se **endereza y se cuadra en el centro**, y **la tapa se abre** sobre el lomo. Por dentro tiene la guarda (menta
-  con puntitos) con una tarjeta blanca "Catálogo digital · Desfile Histórico de Gualmatán"; a la derecha queda la portada ("Catálogo · La colección · N piezas · *pasa la
-  página →*"). Entonces **la esquina de la hoja se levanta tres veces** (la señal para seguir) y aparecen las flechas.
+  se **endereza y se cuadra en el centro** y **se queda en la tapa** (no se abre solo). Ahí aparecen las flechas
+  ("Tapa") y la pastilla **"Toca para abrirlo →"**, y la tapa **invita a abrirlo**: se levanta dos veces bien marcado
+  y después, cada pocos segundos, se asoma un poquito (con el mouse encima se queda levantada). Se abre tocando la
+  tapa, con la flecha → o con el teclado.
+- **Al abrirlo:** la tapa gira sobre el lomo. Por dentro tiene la guarda (menta con puntitos) con una tarjeta blanca
+  "Catálogo digital · Desfile Histórico de Gualmatán"; a la derecha queda la portada ("Catálogo · La colección · N
+  piezas · *pasa la página →*"). Entonces **la esquina de la hoja se levanta tres veces** (la señal para seguir).
 - **Volver a la tapa:** desde la primera hoja, la flecha ← (o deslizar) **cierra el libro** y se ve la tapa otra
   vez ("Tapa"); con → o tocando la tapa, se vuelve a abrir. Cerrado, al pasar el mouse la tapa se levanta un poquito.
 - **El escudo** sale del escudo del municipio en Wikimedia Commons (de *Milenioscuro*, licencia CC BY-SA 3.0: su
