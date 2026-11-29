@@ -226,6 +226,10 @@ Igual que los pasos: cada creador tiene su carpeta en **`public/media/creadores/
   tocando una foto de los lados, deslizando o con ← →. Quien no tiene foto sale con sus iniciales (o "?").
   Caben 9; si hay más, aparece el botón "Ver los N creadores". Está en `src/sections/Creadores/`
   (`EN_EL_CARRUSEL`, `CADA_MS`).
+- **El orden de la vitrina** va en `ordenVitrina`, arriba de `creadores.textos.ts`, con los números de cada
+  persona: el primero sale **al centro** al llegar, el segundo **a su derecha** y el último **a su izquierda** (el
+  carrusel da la vuelta). Por ejemplo, `[2, 3, 4, 5, 6, 1]`: el 2 al centro, el 3 a la derecha y el 1 a la
+  izquierda. Los que no estén en la lista van después, por número. En /creadores siguen en orden de número.
 
 ### Las fotos de cada año (versiones) 📅
 Cada edición del desfile tiene su carpeta en **`public/media/versiones/`** con el año: `2025`, `2024`…

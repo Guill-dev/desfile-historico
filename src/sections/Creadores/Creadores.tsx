@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { Link } from 'react-router'
 import type { Creador } from '@/types/contenido'
 import { capitulo, rotulo } from '@/data/sitio'
-import { creadores } from '@/data/creadores'
+import { creadores, creadoresVitrina } from '@/data/creadores'
 import { cx } from '@/utils/cx'
 import { tieneArchivo } from '@/utils/media'
 import { useInView } from '@/hooks/useInView'
@@ -44,7 +44,8 @@ function iniciales(nombre: string) {
  * "reducir movimiento"). Se mueve con las flechas, tocando una foto de los lados, deslizando o con ← →.
  */
 export default function Creadores() {
-  const personas = creadores.slice(0, EN_EL_CARRUSEL)
+  // En el orden de la vitrina: el primero al centro, el segundo a su derecha y el último a su izquierda
+  const personas = creadoresVitrina.slice(0, EN_EL_CARRUSEL)
   const [activo, setActivo] = useState(0)
   const [quieto, setQuieto] = useState(false)
   const reducirMovimiento = usePrefersReducedMotion()

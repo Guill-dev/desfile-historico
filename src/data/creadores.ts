@@ -20,11 +20,16 @@ const TOTAL_CREADORES = 6
 /** Lo que puede decir creadores.textos.ts de cada creador. `retratoAlt`: descripción de su foto principal. */
 export type TextoCreador = Partial<Omit<Creador, 'id' | 'retrato' | 'galeria'>> & { retratoAlt?: string }
 
+interface ArchivoLocal {
+  textosCreadores: Record<number, TextoCreador>
+  /** El orden de la vitrina del inicio, con los números de los creadores (ver `creadoresVitrina`) */
+  ordenVitrina?: number[]
+}
+
 // import.meta.glob no falla si el archivo no existe: en ese caso devuelve un objeto vacío
-const locales = import.meta.glob<{ textosCreadores: Record<number, TextoCreador> }>('./creadores.textos.ts', {
-  eager: true,
-})
-const textos: Record<number, TextoCreador> = Object.values(locales)[0]?.textosCreadores ?? {}
+const locales = import.meta.glob<ArchivoLocal>('./creadores.textos.ts', { eager: true })
+const local = Object.values(locales)[0]
+const textos: Record<number, TextoCreador> = local?.textosCreadores ?? {}
 
 export const creadores: Creador[] = Array.from({ length: TOTAL_CREADORES }, (_, i) => i + 1).map((numero) => {
   const { retratoAlt, ...texto } = textos[numero] ?? {}
@@ -47,3 +52,13 @@ export const creadores: Creador[] = Array.from({ length: TOTAL_CREADORES }, (_, 
     galeria: suyas?.otras.length ? suyas.otras.map((src, n) => foto(src, `${nombre}: foto ${n + 2}`)) : undefined,
   }
 })
+
+/**
+ * Los creadores en el orden de la vitrina del inicio (el carrusel), según `ordenVitrina` de creadores.textos.ts:
+ * el primero sale al centro al llegar, los siguientes van a su derecha y el último queda a su izquierda (el
+ * carrusel da la vuelta). Los que no estén en la lista van después, por número. Sin lista, por número.
+ */
+const orden = (local?.ordenVitrina ?? []).filter((n) => n >= 1 && n <= TOTAL_CREADORES)
+export const creadoresVitrina: Creador[] = [
+  ...new Set([...orden, ...creadores.map((_, i) => i + 1)]),
+].map((numero) => creadores[numero - 1])
