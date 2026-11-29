@@ -1,7 +1,6 @@
 import type { GrupoTestimonio, TestimonioArchivo } from '@/types/contenido'
 import { pendiente } from '@/utils/media'
 
-
 /**
  * Nombre visible de cada grupo del filtro. `Record` obliga a escribir uno por cada grupo:
  * si se agrega un grupo en contenido.ts y falta aquí, TypeScript lo marca.
@@ -14,8 +13,16 @@ export const gruposTestimonio: Record<GrupoTestimonio, string> = {
   publico: 'Público',
 }
 
+/**
+ * Los testimonios reales van en src/data/testimonios.textos.ts (export `testimoniosLocales`): un archivo que vive
+ * solo en el computador del administrador y no se sube a GitHub hasta que él lo decida (ver GUIA, sección 6).
+ * Si no está, se ven estos de ejemplo.
+ */
+const locales = import.meta.glob<{ testimoniosLocales: TestimonioArchivo[] }>('./testimonios.textos.ts', { eager: true })
+const propios = Object.values(locales)[0]?.testimoniosLocales
+
 /** PLACEHOLDERS, en el orden en que se muestran */
-export const testimonios: TestimonioArchivo[] = [
+const ejemplos: TestimonioArchivo[] = [
   {
     id: 'testimonio-1',
     destacado: true, // el que abre la página en grande
@@ -72,3 +79,6 @@ export const testimonios: TestimonioArchivo[] = [
     ediciones: [2024], // ejemplo: muestra un enlace a /versiones/2024
   },
 ]
+
+/** Los que se muestran, en orden: los reales si están; si no, los de ejemplo */
+export const testimonios: TestimonioArchivo[] = propios && propios.length > 0 ? propios : ejemplos

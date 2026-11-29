@@ -39,7 +39,7 @@ Para apagarlo: `Ctrl + C` en la terminal.
 | Las **Versiones / años** del desfile | `src/data/versiones.ts` |
 | Las secciones de **"Más"** (Historia, Galería, Contacto…) | `src/data/mas.ts` |
 | La página de **Historia** (relato, datos clave, línea de tiempo, fuentes) | `src/data/historia.ts` |
-| Los **Testimonios** (citas, retratos, grabaciones, grupos del filtro) | `src/data/testimonios.ts` |
+| Los **Testimonios** (citas, retratos, grabaciones, grupos del filtro) | `src/data/testimonios.textos.ts` (formato en `testimonios.ts`) |
 | Las **estadísticas** (qué se mide, el panel `/admin`) | `src/estadisticas/` y `src/pages/Admin/` (ver sección 13) |
 | Los **colores**, tipos de letra, tamaños, redondeos | `src/styles/tokens.css` |
 | El **orden de los bloques** de la página de inicio | `src/pages/Recorrido/Recorrido.tsx` |
@@ -442,7 +442,8 @@ documentos** consultados y, al final, **mapas, datos y herramientas** con sus li
 - 🔒 `creditos.textos.ts` **no se sube a GitHub** por ahora (está en `.git/info/exclude`).
 
 ### La página de Testimonios 🎙️
-Todo está en `src/data/testimonios.ts`. Cada testimonio tiene `nombre`, `relacion` (por ejemplo
+Los testimonios reales van en **`src/data/testimonios.textos.ts`** (🔒 solo en este computador, no se sube a GitHub);
+si no está, se ven los de ejemplo de `src/data/testimonios.ts`, que es donde está explicado el formato. Cada testimonio tiene `nombre`, `relacion` (por ejemplo
 "Participante desde 1998"), `texto`, `fecha`, `fuente` (quién lo registró y dónde) y `grupo`.
 Opcionales: `retrato` (sin foto se ven las iniciales del nombre), `grabacion` (audio o video original)
 y `ediciones` (años de los que habla: enlazan a su ficha).
