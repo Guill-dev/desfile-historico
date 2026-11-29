@@ -142,8 +142,8 @@
 
 /* ── El panel: quién es ── */
 .panel {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   padding: clamp(20px, 2.6vw, 32px);
   border-radius: var(--r-xl);
@@ -153,7 +153,7 @@
 }
 
 .chip {
-  justify-self: start;
+  align-self: flex-start;
   padding: 6px 12px;
   border-radius: var(--r-m);
   background: var(--c-menta);
@@ -167,23 +167,9 @@
 }
 
 .texto {
-  line-height: 1.6;
-}
-
-/* Los datos, en un recuadro gris claro (como "Discovered · Size · Material" de la vitrina) */
-.datos {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 16px;
-  padding: 14px 16px;
-  border-radius: var(--r-l);
-  background: var(--c-papel);
-  font-size: var(--t-s);
-}
-
-.datos dt {
   color: var(--c-tinta-suave);
-  font-weight: 700;
+  font-size: var(--t-l);
+  line-height: 1.55;
 }
 
 .pie {
@@ -192,7 +178,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 4px;
+  /* Abajo del panel, aunque el resumen sea corto */
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 .verFicha {

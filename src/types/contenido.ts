@@ -48,6 +48,11 @@ export interface Creador {
   /** Organización, construcción, conservación… */
   rol: string
   retrato: Media
+  /**
+   * Una o dos líneas para la vitrina del inicio ("Nació en…, fue…, ideó el desfile"). Lo completo (descripción,
+   * aporte, testimonios) se lee en su ficha. Si no se pone, el inicio muestra la primera oración de la descripción.
+   */
+  resumen?: string
   descripcion: string
   /** Qué aportó al desfile */
   aporte: string

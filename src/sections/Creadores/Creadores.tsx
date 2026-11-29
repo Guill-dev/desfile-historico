@@ -21,6 +21,13 @@ const CADA_MS = 5000
 /** Aún sin nombre: "[Nombre del creador]" */
 const pendiente = (c: Creador) => c.nombre.startsWith('[')
 
+/** El resumen corto de una persona; si no tiene, la primera oración de su descripción */
+function resumenDe(c: Creador) {
+  if (c.resumen) return c.resumen
+  const primera = c.descripcion.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? c.descripcion
+  return primera.length > 160 ? `${primera.slice(0, 157).trimEnd()}…` : primera
+}
+
 /** "Juan Pérez López" → "JL" (para las fotos que aún no están) */
 function iniciales(nombre: string) {
   if (nombre.startsWith('[')) return '?'
@@ -31,7 +38,8 @@ function iniciales(nombre: string) {
 /**
  * QUIENES LO HICIERON POSIBLE, como la vitrina de "Artifacts" de PocketMuse (Figma Community), con el estilo
  * del resto del sitio: las fotos en un carrusel 3D — la persona del centro grande y de frente, las de los lados
- * inclinadas y más atrás — y, al lado, un panel de vidrio con quién es (rol, año, lo que hizo) y su ficha.
+ * inclinadas y más atrás — y, al lado, un panel corto con quién es (rol, año y un resumen de una o dos líneas) y
+ * el botón a su ficha, donde está todo lo demás.
  * Pasa sola cada pocos segundos (se detiene mientras el mouse o el dedo están encima, fuera de la pantalla o con
  * "reducir movimiento"). Se mueve con las flechas, tocando una foto de los lados, deslizando o con ← →.
  */
@@ -136,15 +144,8 @@ export default function Creadores() {
               {persona.rol} · {persona.periodo}
             </span>
             <h3 className={styles.panelNombre}>{pendiente(persona) ? 'Por confirmar' : persona.nombre}</h3>
-            <p className={styles.texto}>{persona.descripcion}</p>
-            <dl className={styles.datos}>
-              <dt>Rol</dt>
-              <dd>{persona.rol}</dd>
-              <dt>Año</dt>
-              <dd>{persona.periodo}</dd>
-              <dt>Aporte</dt>
-              <dd>{persona.aporte}</dd>
-            </dl>
+            {/* En el inicio, algo corto: lo completo está en su ficha */}
+            <p className={styles.texto}>{resumenDe(persona)}</p>
             <div className={styles.pie}>
               <Link to={`/creadores/${persona.id}`} className={styles.verFicha}>
                 Ver su ficha →

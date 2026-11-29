@@ -218,8 +218,10 @@ Igual que los pasos: cada creador tiene su carpeta en **`public/media/creadores/
 - 🔒 Las fotos y `creadores.textos.ts` **no se suben a GitHub** por ahora (están en `.git/info/exclude`).
 - **En el inicio** salen en una **vitrina giratoria** (como la de "Artifacts" de la plantilla *PocketMuse* de
   Figma Community, con el estilo claro del sitio): un carrusel 3D con la persona del centro grande y de frente y
-  las de los lados inclinadas y más atrás, su nombre debajo y, al lado (debajo en el celular), un **panel** con
-  su rol y año, su descripción, su aporte y el botón "Ver su ficha". Pasa sola cada 5 s (se detiene con el mouse
+  las de los lados inclinadas y más atrás, su nombre debajo y, al lado (debajo en el celular), un **panel corto**
+  con su rol y año, un **resumen** de una o dos líneas (el campo `resumen` de `creadores.textos.ts`; si no está,
+  la primera oración de la descripción) y el botón "Ver su ficha". Todo lo demás (descripción, aporte,
+  testimonios, fuentes) se lee en su ficha. Pasa sola cada 5 s (se detiene con el mouse
   o el dedo encima, fuera de la pantalla o con "reducir movimiento"); también con las flechas, los puntitos,
   tocando una foto de los lados, deslizando o con ← →. Quien no tiene foto sale con sus iniciales (o "?").
   Caben 9; si hay más, aparece el botón "Ver los N creadores". Está en `src/sections/Creadores/`
